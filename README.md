@@ -1,6 +1,8 @@
 # OpenAPI Template
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/chanfana-openapi-template)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/realmikosantos/chanfana-openapi-template/tree/ccr-d78385f9-f9urqg)
+
+One click deploys the voice-message system to your Cloudflare account: it creates the D1 database and R2 bucket, runs the migrations, and asks you for `ADMIN_TOKEN` (the password for `/admin`).
 
 ![OpenAPI Template Preview](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/91076b39-1f5b-46f6-7f14-536a6f183000/public)
 
