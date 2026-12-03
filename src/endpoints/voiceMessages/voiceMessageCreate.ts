@@ -1,6 +1,7 @@
 import { ApiException, InputValidationException, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../../types";
+import { deleteAudio, putAudio } from "./audioStore";
 import {
 	MAX_AUDIO_BYTES,
 	extensionForMime,
@@ -170,10 +171,7 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 		const createdAt = new Date().toISOString();
 		const audioKey = `voice-messages/${createdAt.slice(0, 7)}/${id}.${extensionForMime(mimeType)}`;
 
-		await c.env.VOICE_BUCKET.put(audioKey, audio.stream(), {
-			httpMetadata: { contentType: mimeType },
-			customMetadata: { messageId: id },
-		});
+		await putAudio(c.env, audioKey, audio, mimeType, id);
 
 		const row: VoiceMessageRow = {
 			id,
@@ -226,7 +224,7 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 				.run();
 		} catch (err) {
 			// Don't leave orphaned audio behind if the DB write fails.
-			await c.env.VOICE_BUCKET.delete(audioKey);
+			await deleteAudio(c.env, audioKey);
 			throw err;
 		}
 

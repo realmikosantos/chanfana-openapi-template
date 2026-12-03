@@ -1,6 +1,7 @@
 import { ApiException, NotFoundException, OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import type { AppContext } from "../../types";
+import { deleteAudio, getAudio } from "./audioStore";
 import {
 	serializeVoiceMessage,
 	voiceMessage,
@@ -214,7 +215,7 @@ export class AdminVoiceMessageDelete extends OpenAPIRoute {
 	async handle(c: AppContext) {
 		const { params } = await this.getValidatedData<typeof this.schema>();
 		const row = await findMessage(c, params.id);
-		await c.env.VOICE_BUCKET.delete(row.audio_key);
+		await deleteAudio(c.env, row.audio_key);
 		await c.env.DB.prepare("DELETE FROM voice_messages WHERE id = ?")
 			.bind(params.id)
 			.run();
@@ -246,13 +247,13 @@ export class AdminVoiceMessageAudio extends OpenAPIRoute {
 	async handle(c: AppContext) {
 		const { params, query } = await this.getValidatedData<typeof this.schema>();
 		const row = await findMessage(c, params.id);
-		const object = await c.env.VOICE_BUCKET.get(row.audio_key);
+		const object = await getAudio(c.env, row.audio_key);
 		if (!object) throw new NotFoundException("Audio file missing");
 
 		const ext = row.audio_key.split(".").pop();
 		const headers = new Headers({
 			"Content-Type": row.mime_type,
-			"Content-Length": String(object.size),
+			...(object.size != null ? { "Content-Length": String(object.size) } : {}),
 			"Cache-Control": "private, no-store",
 		});
 		if (query.download) {

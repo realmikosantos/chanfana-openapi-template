@@ -2,7 +2,7 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/realmikosantos/chanfana-openapi-template/tree/ccr-d78385f9-f9urqg)
 
-One click deploys the voice-message system to your Cloudflare account: it creates the D1 database and R2 bucket, runs the migrations, and asks you for `ADMIN_TOKEN` (the password for `/admin`).
+One click deploys the voice-message system to your Cloudflare account: it creates the D1 database and KV namespace, runs the migrations, and asks you for `ADMIN_TOKEN` (the password for `/admin`).
 
 ![OpenAPI Template Preview](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/91076b39-1f5b-46f6-7f14-536a6f183000/public)
 
@@ -68,16 +68,16 @@ Visitors can record a voice message in the browser and send it. You listen, repl
 | `/api/voice-messages` | Public API | `POST` multipart upload (used by the recorder) |
 | `/api/admin/voice-messages` | Admin API | List / read / update / delete / download audio (Bearer token) |
 
-Audio is stored in **R2** (`VOICE_BUCKET`) and message details in **D1** (`voice_messages` table).
+Audio is stored in **Workers KV** (`VOICE_KV`: free plan, no setup, up to 20 MB per recording) and message details in **D1** (`voice_messages` table). To use R2 instead, swap the `kv_namespaces` block in `wrangler.jsonc` for an `r2_buckets` binding named `VOICE_BUCKET`.
 
 ### Setup
 
-Easiest: in the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository**, pick this repository and deploy. The D1 database and R2 bucket are created automatically on the first deploy, and the Worker creates its own table on first use. Then add the secret **ADMIN_TOKEN** under the Worker's **Settings → Variables and Secrets**.
+Easiest: in the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository**, pick this repository and deploy. The D1 database and KV namespace are created automatically on the first deploy, and the Worker creates its own table on first use. Then add the secret **ADMIN_TOKEN** under the Worker's **Settings → Variables and Secrets**.
 
 From a terminal instead:
 
 ```bash
-npx wrangler deploy                    # creates the D1 database and R2 bucket if missing
+npx wrangler deploy                    # creates the D1 database and KV namespace if missing
 npx wrangler secret put ADMIN_TOKEN    # a long random string, used to sign in to /admin
 ```
 

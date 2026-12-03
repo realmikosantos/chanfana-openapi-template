@@ -19,11 +19,14 @@
 			"database_name": "voice-messages-db"
 		}
 	],
-	// Audio files for voice messages
-	"r2_buckets": [
+	// Audio files for voice messages. KV works on the free plan with no setup;
+	// the namespace is created automatically on first deploy.
+	// To use R2 instead (10 GB free, needs R2 enabled on the account), replace
+	// this block with:
+	//   "r2_buckets": [{ "binding": "VOICE_BUCKET", "bucket_name": "voice-messages" }]
+	"kv_namespaces": [
 		{
-			"binding": "VOICE_BUCKET",
-			"bucket_name": "voice-messages"
+			"binding": "VOICE_KV"
 		}
 	],
 	"vars": {
