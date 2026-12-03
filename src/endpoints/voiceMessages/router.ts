@@ -9,6 +9,7 @@ import {
 	AdminVoiceMessageRead,
 	AdminVoiceMessageUpdate,
 } from "./adminEndpoints";
+import { ensureVoiceSchema } from "./schema";
 import { VoiceMessageCreate } from "./voiceMessageCreate";
 
 // Public: audience leaves a message (CORS-enabled so your own site can post directly)
@@ -28,11 +29,13 @@ publicVoiceRouter.use(
 		maxAge: 86400,
 	}),
 );
+publicVoiceRouter.use("*", ensureVoiceSchema);
 publicVoiceRouter.post("/", VoiceMessageCreate);
 
 // Admin: token-protected inbox
 export const adminVoiceRouter = fromHono(new Hono<{ Bindings: Env }>());
 adminVoiceRouter.use("*", adminAuth);
+adminVoiceRouter.use("*", ensureVoiceSchema);
 adminVoiceRouter.get("/", AdminVoiceMessageList);
 adminVoiceRouter.get("/:id", AdminVoiceMessageRead);
 adminVoiceRouter.patch("/:id", AdminVoiceMessageUpdate);

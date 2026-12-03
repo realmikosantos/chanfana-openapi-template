@@ -1,7 +1,7 @@
 {
 	"compatibility_date": "2025-10-08",
 	"main": "src/index.ts",
-	"name": "chanfana-openapi-template",
+	"name": "voice-messages",
 	"upload_source_maps": true,
 	"observability": {
 		"enabled": true
@@ -14,9 +14,9 @@
 	},
 	"d1_databases": [
 		{
+			// No database_id: Wrangler creates the database on first deploy.
 			"binding": "DB",
-			"database_name": "openapi-template-db",
-			"database_id": "4d128630-2137-4e92-a6b8-0656e7a2c652"
+			"database_name": "voice-messages-db"
 		}
 	],
 	// Audio files for voice messages

@@ -72,11 +72,13 @@ Audio is stored in **R2** (`VOICE_BUCKET`) and message details in **D1** (`voice
 
 ### Setup
 
+Easiest: in the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository**, pick this repository and deploy. The D1 database and R2 bucket are created automatically on the first deploy, and the Worker creates its own table on first use. Then add the secret **ADMIN_TOKEN** under the Worker's **Settings → Variables and Secrets**.
+
+From a terminal instead:
+
 ```bash
-npx wrangler r2 bucket create voice-messages
-npx wrangler d1 migrations apply DB --remote
+npx wrangler deploy                    # creates the D1 database and R2 bucket if missing
 npx wrangler secret put ADMIN_TOKEN    # a long random string, used to sign in to /admin
-npx wrangler deploy
 ```
 
 For local development, copy `.dev.vars.example` to `.dev.vars` and run `npm run dev`. Then open http://localhost:8787/record and http://localhost:8787/admin.
