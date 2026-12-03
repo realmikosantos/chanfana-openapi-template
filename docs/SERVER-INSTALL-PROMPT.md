@@ -6,7 +6,7 @@ Paste everything below the line into a Claude Code session running on the server
 
 Install our voice-message recorder on our websites. All five sites send to one shared inbox, which is already built and deployed on Cloudflare.
 
-**Worker URL:** `PASTE-YOUR-WORKER-URL-HERE` (e.g. `https://voice-messages.<name>.workers.dev`). If this still says PASTE, ask me for it before changing anything.
+**Worker URL:** `https://voice-messages.mico-santos.workers.dev` (the inbox is at `https://voice-messages.mico-santos.workers.dev/admin`).
 
 **Source and instructions:** clone https://github.com/realmikosantos/chanfana-openapi-template (public, branch `main`) and read `docs/INTEGRATION.md`. It says where the recorder goes on each site and why. The pieces are:
 - WordPress plugin: `integrations/wordpress/voice-messages/` (settings are stored in the option `voice_messages_settings`)

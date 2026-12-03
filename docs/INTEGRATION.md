@@ -1,6 +1,6 @@
 # Adding voice messages to our websites
 
-All five properties send to **one inbox** (`https://<worker>/admin`). Each message is tagged with the **site** it came from and the **placement** (the spot on the page), so the inbox can filter by website and show which spots get messages.
+All five properties send to **one inbox** (`https://voice-messages.mico-santos.workers.dev/admin`). Each message is tagged with the **site** it came from and the **placement** (the spot on the page), so the inbox can filter by website and show which spots get messages.
 
 | Website | Platform (checked Dec 2026) | Install with | Site key |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ All five properties send to **one inbox** (`https://<worker>/admin`). Each messa
 ## Install: Next.js (financialregister, joinpodwires)
 
 1. Copy `integrations/nextjs/VoiceMessage.tsx` into the project (e.g. `components/VoiceMessage.tsx`).
-2. Add `NEXT_PUBLIC_VOICE_WORKER_URL=https://<worker>` to the environment.
+2. Add `NEXT_PUBLIC_VOICE_WORKER_URL=https://voice-messages.mico-santos.workers.dev` to the environment.
 3. In the root layout, load the script once:
    ```tsx
    <VoiceWidgetScript site="financialregister" color="#0F6E56" />   // add floating bottom={84} for the corner button

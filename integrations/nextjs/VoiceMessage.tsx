@@ -3,7 +3,7 @@
 /**
  * Voice message recorder for Next.js sites (App Router or Pages Router).
  *
- * 1. Set NEXT_PUBLIC_VOICE_WORKER_URL=https://<your-worker>.workers.dev
+ * 1. Optional: set NEXT_PUBLIC_VOICE_WORKER_URL (defaults to https://voice-messages.mico-santos.workers.dev)
  * 2. Load the script once, in the root layout:
  *      <VoiceWidgetScript site="financialregister" color="#0F6E56" />
  *    Add `floating` to also show the corner button on every page.
@@ -20,7 +20,7 @@ declare global {
 	}
 }
 
-const WORKER_URL = (process.env.NEXT_PUBLIC_VOICE_WORKER_URL || "").replace(/\/$/, "");
+const WORKER_URL = (process.env.NEXT_PUBLIC_VOICE_WORKER_URL || "https://voice-messages.mico-santos.workers.dev").replace(/\/$/, "");
 
 type ScriptProps = {
 	/** Inbox label for this website, e.g. "financialregister" or "joinpodwires". */

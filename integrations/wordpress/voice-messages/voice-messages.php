@@ -17,7 +17,7 @@ final class Voice_Messages_Plugin {
 
 	public static function defaults() {
 		return array(
-			'worker_url'       => '',
+			'worker_url'       => 'https://voice-messages.mico-santos.workers.dev',
 			'site_key'         => sanitize_title( wp_parse_url( home_url(), PHP_URL_HOST ) ),
 			'color'            => '#d9462b',
 			'auto_insert'      => 1,
