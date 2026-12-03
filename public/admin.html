@@ -60,6 +60,14 @@ header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; display: flex; 
 .tab[aria-selected="true"] { background: var(--hover); color: var(--text); }
 .tab .n { font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .search { flex: 1; min-width: 180px; }
+.site-filter { width: auto; min-width: 160px; font-size: 15px; padding: 8px 10px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.site-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }
+.site-chip { border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer; text-align: left; }
+.site-chip:hover { background: var(--hover); }
+.site-chip[aria-pressed="true"] { border-color: var(--accent); }
+.site-chip b { display: block; font-size: 14px; }
+.site-chip .new { color: var(--new); font-weight: 600; }
 
 /* List */
 .list { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
@@ -132,9 +140,11 @@ dd a { color: var(--accent); }
 			<button class="tab" role="tab" data-status="archived" aria-selected="false">Archived<span class="n" data-count="archived"></span></button>
 			<button class="tab" role="tab" data-status="all" aria-selected="false">All</button>
 		</div>
+		<select class="field site-filter" id="siteFilter" aria-label="Website"><option value="">All websites</option></select>
 		<input class="field search" id="search" type="search" placeholder="Search name, email, note, page" aria-label="Search">
 	</div>
 
+	<div class="site-summary" id="siteSummary" aria-label="Messages per website"></div>
 	<div class="list" id="list" aria-live="polite"></div>
 	<div class="pager" id="pager" hidden>
 		<button class="btn" id="prevBtn" type="button">← Newer</button>
@@ -150,7 +160,20 @@ dd a { color: var(--accent); }
 	const KEY = "voice-admin-token";
 	const PER_PAGE = 25;
 	const $ = (id) => document.getElementById(id);
-	const state = { status: "inbox", page: 1, search: "", items: [], total: 0, openId: null };
+	const state = { status: "inbox", page: 1, search: "", site: "", items: [], total: 0, openId: null };
+	const SITE_NAMES = {
+		financialregister: "Financial Register",
+		podwires: "Podwires",
+		joinpodwires: "JoinPodwires",
+		podtoolbox: "PodToolbox",
+		trailermixtape: "Trailer Mixtape",
+	};
+	const siteName = (k) => k ? (SITE_NAMES[k] || k) : "Unknown site";
+	const PLACEMENT_NAMES = {
+		"post-footer": "End of article", floating: "Floating button", "direct-link": "Direct link",
+		inline: "Embedded on page", "episode-page": "Episode page", tips: "Tips page", contact: "Contact page",
+	};
+	const placementName = (k) => PLACEMENT_NAMES[k] || k;
 	const audioUrls = new Map();
 	let token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || "";
 
@@ -219,6 +242,7 @@ dd a { color: var(--accent); }
 		clearTimeout(searchTimer);
 		searchTimer = setTimeout(() => { state.search = e.target.value.trim(); state.page = 1; load(); }, 300);
 	});
+	$("siteFilter").addEventListener("change", (e) => { state.site = e.target.value; state.page = 1; load(); });
 	$("prevBtn").addEventListener("click", () => { state.page--; load(); });
 	$("nextBtn").addEventListener("click", () => { state.page++; load(); });
 
@@ -244,6 +268,7 @@ dd a { color: var(--accent); }
 	async function load() {
 		const q = new URLSearchParams({ status: state.status, page: state.page, per_page: PER_PAGE });
 		if (state.search) q.set("search", state.search);
+		if (state.site) q.set("site", state.site);
 		let data;
 		try {
 			const res = await api("?" + q);
@@ -262,7 +287,29 @@ dd a { color: var(--accent); }
 		document.querySelector('[data-count="new"]').textContent = c.new || "";
 		document.querySelector('[data-count="archived"]').textContent = c.archived || "";
 		document.title = (c.new ? "(" + c.new + ") " : "") + "Voice Message Inbox";
+		renderSites(data.sites || []);
 		render();
+	}
+
+	function renderSites(sites) {
+		const sel = $("siteFilter");
+		sel.replaceChildren(el("option", { value: "" }, "All websites"));
+		const summary = $("siteSummary");
+		summary.replaceChildren();
+		for (const s of sites) {
+			const key = s.site || "";
+			if (!key) continue;
+			sel.append(el("option", { value: key }, siteName(key) + " (" + s.total + ")"));
+			summary.append(el("button", {
+				class: "site-chip", type: "button", "aria-pressed": String(state.site === key),
+				onclick: () => { state.site = state.site === key ? "" : key; state.page = 1; load(); },
+			}, el("b", {}, siteName(key)), s.total + " total", s.new ? el("span", { class: "new" }, " · " + s.new + " unheard") : null));
+		}
+		if (state.site && ![...sel.options].some((o) => o.value === state.site)) {
+			sel.append(el("option", { value: state.site }, siteName(state.site)));
+		}
+		sel.value = state.site;
+		summary.hidden = sites.filter((s) => s.site).length < 2;
 	}
 
 	function render() {
@@ -285,7 +332,7 @@ dd a { color: var(--accent); }
 		const preview = m.note || (m.name && m.email ? m.email : "") || (m.page_url ? "From " + m.page_url : "Voice message");
 		const head = el("button", { class: "msg-head", type: "button", "aria-expanded": String(state.openId === m.id), onclick: () => toggle(m.id) },
 			el("span", { class: "dot", "aria-label": m.status === "new" ? "Unheard" : null }),
-			el("span", { class: "who" }, el("strong", {}, title), el("span", { class: "preview" }, preview)),
+			el("span", { class: "who" }, el("strong", {}, title), el("span", { class: "preview" }, m.site ? el("span", { class: "pill" }, siteName(m.site)) : null, preview)),
 			el("span", { class: "meta" }, el("span", { class: "dur" }, fmtDur(m.duration_seconds)), el("span", { class: "when" }, fmtWhen(m.created_at))),
 		);
 		const item = el("div", { class: "msg" + (state.openId === m.id ? " open" : ""), "data-status": m.status, "data-id": m.id }, head);
@@ -300,6 +347,7 @@ dd a { color: var(--accent); }
 			["Received", new Date(m.created_at).toLocaleString()],
 			m.name && ["Name", m.name],
 			m.email && ["Email", el("a", { href: "mailto:" + m.email }, m.email)],
+			["Website", siteName(m.site) + (m.placement ? " · " + placementName(m.placement) : "")],
 			m.page_url && ["Page", /^https?:\/\//i.test(m.page_url) ? el("a", { href: m.page_url, target: "_blank", rel: "noopener noreferrer" }, m.page_url) : m.page_url],
 			m.country && ["Country", m.country],
 			["Length", fmtDur(m.duration_seconds) + " · " + fmtSize(m.size_bytes)],

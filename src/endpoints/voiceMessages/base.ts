@@ -19,6 +19,8 @@ export const voiceMessage = z.object({
 	status: voiceMessageStatus,
 	user_agent: z.string().nullable(),
 	country: z.string().nullable(),
+	site: z.string().nullable().describe("Website the message came from, e.g. podwires"),
+	placement: z.string().nullable().describe("Where on the site, e.g. post-footer"),
 });
 
 export type VoiceMessage = z.infer<typeof voiceMessage>;
@@ -48,4 +50,23 @@ export function extensionForMime(mime: string): string {
 	if (mime.includes("mpeg") || mime.includes("mp3")) return "mp3";
 	if (mime.includes("wav")) return "wav";
 	return "bin";
+}
+
+const KEY_PATTERN = /^[a-z0-9][a-z0-9._/-]{0,63}$/;
+
+/** Normalise a site/placement key: lowercase, limited charset, max 64 chars. */
+export function normalizeKey(raw: string | null): string | null {
+	if (!raw) return null;
+	const key = raw.trim().toLowerCase().replace(/\s+/g, "-");
+	return KEY_PATTERN.test(key) ? key : null;
+}
+
+/** Fallback site key from the page URL: hostname without "www.". */
+export function siteFromPageUrl(pageUrl: string | null): string | null {
+	if (!pageUrl) return null;
+	try {
+		return normalizeKey(new URL(pageUrl).hostname.replace(/^www\./, ""));
+	} catch {
+		return null;
+	}
 }

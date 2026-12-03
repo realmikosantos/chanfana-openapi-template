@@ -30,7 +30,7 @@
 		// Comma-separated list of website origins allowed to post voice messages
 		// directly to the API (e.g. "https://example.com,https://www.example.com").
 		// "*" allows any origin. The embedded widget (iframe) does not need this.
-		"ALLOWED_ORIGINS": "*",
+		"ALLOWED_ORIGINS": "https://podwires.com,https://www.podwires.com,https://financialregister.com.au,https://www.financialregister.com.au,https://joinpodwires.com,https://www.joinpodwires.com",
 		// Maximum recording length in seconds
 		"MAX_DURATION_SECONDS": "300"
 	}

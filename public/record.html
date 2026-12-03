@@ -57,6 +57,13 @@ body.embed { background: transparent; padding: 0; min-height: 0; display: block;
 	position: relative;
 }
 body.embed .card { max-width: none; border-radius: 16px; min-height: 100vh; border: 0; box-shadow: none; }
+/* Inline in an article: auto-height card that sits in the page flow. */
+body.inline { background: transparent; padding: 0; min-height: 0; display: block; }
+body.inline .card { max-width: none; min-height: 0; box-shadow: none; padding: 24px 20px 20px; }
+body.inline .close { display: none; }
+body.inline h1 { font-size: 20px; }
+body.inline .sub { margin-bottom: 18px; }
+body.inline .rec-btn { --size: 88px; }
 .close {
 	position: absolute; top: 12px; right: 12px;
 	width: 36px; height: 36px; border-radius: 50%;
@@ -216,14 +223,30 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 	const params = new URLSearchParams(location.search);
 	const embed = params.get("embed") === "1";
 	const pageUrl = params.get("page") || (embed ? document.referrer : "") || "";
+	const site = params.get("site") || "";
+	const placement = params.get("placement") || (embed ? "" : "direct-link");
+	const anonymous = params.get("anonymous") === "1";
 	const MAX_SECONDS = Math.min(Math.max(Number(params.get("max")) || 300, 10), 600);
 
-	if (embed) document.body.classList.add("embed");
+	const inline = embed && params.get("layout") === "inline";
+	if (embed) document.body.classList.add(inline ? "inline" : "embed");
+	// Inline embeds tell the host page their height so the iframe fits the content.
+	if (inline && window.ResizeObserver && parent !== window) {
+		let last = 0;
+		new ResizeObserver(() => {
+			const h = Math.ceil(document.querySelector(".card").getBoundingClientRect().height);
+			if (h !== last) { last = h; parent.postMessage({ type: "voice-widget:height", height: h }, "*"); }
+		}).observe(document.querySelector(".card"));
+	}
 	if (params.get("theme") === "light" || params.get("theme") === "dark") {
 		document.documentElement.dataset.theme = params.get("theme");
 	}
 	if (params.get("title")) document.getElementById("title").textContent = params.get("title");
 	if (params.get("subtitle")) document.getElementById("subtitle").textContent = params.get("subtitle");
+	if (anonymous) {
+		document.getElementById("foot").textContent =
+			"Only the site owner hears this. We don't store your browser or location, and name and email are optional.";
+	}
 	const accent = params.get("color");
 	if (accent && /^#?[0-9a-f]{3,8}$/i.test(accent)) {
 		const c = accent.startsWith("#") ? accent : "#" + accent;
@@ -383,6 +406,9 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 		fd.append("note", form.elements.note.value);
 		fd.append("website", form.elements.website.value);
 		fd.append("page_url", pageUrl);
+		if (site) fd.append("site", site);
+		if (placement) fd.append("placement", placement);
+		if (anonymous) fd.append("anonymous", "1");
 
 		const xhr = new XMLHttpRequest();
 		xhr.open("POST", "/api/voice-messages");

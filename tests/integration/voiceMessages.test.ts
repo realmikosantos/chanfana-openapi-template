@@ -84,13 +84,17 @@ describe("Voice messages: public submission", () => {
 		expect((await list.json<any>()).total).toBe(0);
 	});
 
-	it("answers CORS preflight", async () => {
-		const res = await SELF.fetch(`${BASE}/api/voice-messages`, {
-			method: "OPTIONS",
-			headers: { Origin: "https://mysite.example", "Access-Control-Request-Method": "POST" },
-		});
-		expect(res.status).toBe(204);
-		expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://mysite.example");
+	it("allows CORS from our websites only", async () => {
+		const preflight = (origin: string) =>
+			SELF.fetch(`${BASE}/api/voice-messages`, {
+				method: "OPTIONS",
+				headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+			});
+		const ours = await preflight("https://financialregister.com.au");
+		expect(ours.status).toBe(204);
+		expect(ours.headers.get("Access-Control-Allow-Origin")).toBe("https://financialregister.com.au");
+		const other = await preflight("https://elsewhere.example");
+		expect(other.headers.get("Access-Control-Allow-Origin")).toBeNull();
 	});
 });
 
@@ -175,6 +179,66 @@ describe("Voice messages: admin", () => {
 			headers: AUTH,
 		});
 		expect(res.status).toBe(404);
+	});
+});
+
+describe("Voice messages: multiple websites", () => {
+	it("records the site and placement", async () => {
+		const id = await createMessage({ site: "Podwires", placement: "post-footer" });
+		const msg = (
+			await (await SELF.fetch(`${BASE}/api/admin/voice-messages/${id}`, { headers: AUTH })).json<any>()
+		).result;
+		expect(msg.site).toBe("podwires");
+		expect(msg.placement).toBe("post-footer");
+	});
+
+	it("falls back to the page hostname when no site is given", async () => {
+		const id = await createMessage({ page_url: "https://www.financialregister.com.au/news/x" });
+		const msg = (
+			await (await SELF.fetch(`${BASE}/api/admin/voice-messages/${id}`, { headers: AUTH })).json<any>()
+		).result;
+		expect(msg.site).toBe("financialregister.com.au");
+	});
+
+	it("ignores invalid site keys", async () => {
+		const id = await createMessage({ site: "<script>" });
+		const msg = (
+			await (await SELF.fetch(`${BASE}/api/admin/voice-messages/${id}`, { headers: AUTH })).json<any>()
+		).result;
+		expect(msg.site).toBeNull();
+	});
+
+	it("filters by site and reports per-site counts", async () => {
+		await createMessage({ site: "podwires" });
+		await createMessage({ site: "podwires" });
+		await createMessage({ site: "financialregister" });
+		const all = await (await SELF.fetch(`${BASE}/api/admin/voice-messages`, { headers: AUTH })).json<any>();
+		expect(all.sites).toEqual([
+			{ site: "podwires", total: 2, new: 2 },
+			{ site: "financialregister", total: 1, new: 1 },
+		]);
+		const fr = await (
+			await SELF.fetch(`${BASE}/api/admin/voice-messages?site=financialregister`, { headers: AUTH })
+		).json<any>();
+		expect(fr.total).toBe(1);
+		expect(fr.result[0].site).toBe("financialregister");
+	});
+
+	it("does not store browser or country for anonymous messages", async () => {
+		const fd = new FormData();
+		fd.append("audio", fakeAudio());
+		fd.append("anonymous", "1");
+		const res = await SELF.fetch(`${BASE}/api/voice-messages`, {
+			method: "POST",
+			body: fd,
+			headers: { "User-Agent": "TestBrowser/1.0" },
+		});
+		const { id } = (await res.json<any>()).result;
+		const msg = (
+			await (await SELF.fetch(`${BASE}/api/admin/voice-messages/${id}`, { headers: AUTH })).json<any>()
+		).result;
+		expect(msg.user_agent).toBeNull();
+		expect(msg.country).toBeNull();
 	});
 });
 

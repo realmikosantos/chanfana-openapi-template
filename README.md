@@ -90,18 +90,27 @@ Floating button in the corner of every page:
         data-position="right"></script>
 ```
 
-Inline recorder inside your page:
+Inline recorder inside your page (height fits the content automatically):
 
 ```html
-<div data-voice-recorder style="height:620px"></div>
-<script src="https://YOUR-WORKER.workers.dev/widget.js" defer data-mode="inline"></script>
+<div data-voice-recorder data-placement="post-footer"></div>
+<script src="https://YOUR-WORKER.workers.dev/widget.js" defer data-site="podwires" data-mode="inline"></script>
 ```
 
-Optional attributes: `data-title`, `data-subtitle`, `data-theme` (`light`/`dark`), `data-max` (max seconds, default 300).
+Optional attributes: `data-site` (which website, shown in the inbox), `data-placement` (spot on the page), `data-title`, `data-subtitle`, `data-theme` (`light`/`dark`), `data-max` (max seconds, default 300), `data-anonymous="1"` (don't store browser/country), `data-bottom` (floating button offset in px).
+
+### Multiple websites
+
+One Worker serves every site. Messages are tagged with `site` and `placement`, and the inbox can filter by website. Ready-made integrations:
+
+- **WordPress plugin**: `integrations/wordpress/voice-messages/`. Auto-inserts the recorder at the end of posts, adds a `[voice_message]` shortcode and an optional floating button.
+- **Next.js component**: `integrations/nextjs/VoiceMessage.tsx`.
+
+Where to place it on each of our sites: [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 ### Configuration (`wrangler.jsonc` → `vars`)
 
-- `ALLOWED_ORIGINS`: origins allowed to call `POST /api/voice-messages` directly (default `*`). The widget doesn't need this because it runs in an iframe on the Worker's own origin.
+- `ALLOWED_ORIGINS`: origins allowed to call `POST /api/voice-messages` directly (`*` allows any). The widget doesn't need this because it runs in an iframe on the Worker's own origin.
 - `MAX_DURATION_SECONDS`: longest allowed recording (default 300). Uploads are capped at 20 MB.
 
 Spam protection is a hidden honeypot field. For heavier abuse, add [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) or a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) on `/api/voice-messages`.

@@ -4,8 +4,10 @@ import type { AppContext } from "../../types";
 import {
 	MAX_AUDIO_BYTES,
 	extensionForMime,
+	normalizeKey,
 	normalizeMimeType,
 	serializeVoiceMessage,
+	siteFromPageUrl,
 	voiceMessage,
 	type VoiceMessageRow,
 } from "./base";
@@ -52,6 +54,20 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 							email: z.string().email().optional(),
 							note: z.string().max(1000).optional(),
 							page_url: z.string().max(2000).optional(),
+							site: z
+								.string()
+								.max(64)
+								.optional()
+								.describe("Site key, e.g. podwires. Defaults to the page_url hostname."),
+							placement: z
+								.string()
+								.max(64)
+								.optional()
+								.describe("Where on the site, e.g. post-footer, floating"),
+							anonymous: z
+								.enum(["1", "0"])
+								.optional()
+								.describe('"1" = do not store browser or country'),
 						}),
 					},
 				},
@@ -146,6 +162,10 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 			email = parsed.data;
 		}
 
+		const site = normalizeKey(textField(form, "site", 64)) ?? siteFromPageUrl(pageUrl);
+		const placement = normalizeKey(textField(form, "placement", 64));
+		const anonymous = form.get("anonymous") === "1";
+
 		const id = crypto.randomUUID();
 		const createdAt = new Date().toISOString();
 		const audioKey = `voice-messages/${createdAt.slice(0, 7)}/${id}.${extensionForMime(mimeType)}`;
@@ -167,18 +187,24 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 			size_bytes: audio.size,
 			audio_key: audioKey,
 			status: "new",
-			user_agent: c.req.header("User-Agent")?.slice(0, 500) ?? null,
-			country:
-				(c.req.raw as Request & { cf?: { country?: string } }).cf?.country ??
-				null,
+			user_agent: anonymous
+				? null
+				: (c.req.header("User-Agent")?.slice(0, 500) ?? null),
+			country: anonymous
+				? null
+				: ((c.req.raw as Request & { cf?: { country?: string } }).cf
+						?.country ?? null),
+			site,
+			placement,
 		};
 
 		try {
 			await c.env.DB.prepare(
 				`INSERT INTO voice_messages
 				 (id, created_at, name, email, note, page_url, duration_seconds,
-				  mime_type, size_bytes, audio_key, status, user_agent, country)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				  mime_type, size_bytes, audio_key, status, user_agent, country,
+				  site, placement)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
 				.bind(
 					row.id,
@@ -194,6 +220,8 @@ export class VoiceMessageCreate extends OpenAPIRoute {
 					row.status,
 					row.user_agent,
 					row.country,
+					row.site,
+					row.placement,
 				)
 				.run();
 		} catch (err) {

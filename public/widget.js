@@ -7,12 +7,18 @@
  *           data-color="#d9462b"
  *           data-position="right"></script>
  *
- * Inline recorder (renders inside any element you choose):
- *   <div data-voice-recorder style="height:620px"></div>
+ * Inline recorder (renders inside any element you choose; height adjusts
+ * to the content automatically):
+ *   <div data-voice-recorder data-placement="post-footer"></div>
  *   <script src="https://YOUR-WORKER/widget.js" defer data-mode="inline"></script>
  *
- * Optional attributes: data-title, data-subtitle, data-theme ("light" | "dark"),
- * data-max (max seconds, default 300).
+ * Optional attributes: data-site (which website, e.g. "podwires"),
+ * data-placement (where on the page, e.g. "post-footer"), data-title,
+ * data-subtitle, data-theme ("light" | "dark"), data-max (max seconds,
+ * default 300), data-anonymous="1" (don't store browser/country),
+ * data-bottom (floating button offset in px, to clear sticky bars).
+ * In inline mode, any of these can also be set on the
+ * [data-voice-recorder] element to override the script's values.
  */
 (function () {
 	"use strict";
@@ -30,19 +36,22 @@
 	var label = d.label || "Send a voice message";
 	var position = d.position === "left" ? "left" : "right";
 
-	function recorderUrl() {
+	var bottom = /^\d{1,3}$/.test(d.bottom || "") ? d.bottom : "20";
+
+	function recorderUrl(o) {
+		var opt = function (k) { return (o && o[k]) || d[k]; };
 		var q = new URLSearchParams({ embed: "1", page: location.href });
-		if (d.title) q.set("title", d.title);
-		if (d.subtitle) q.set("subtitle", d.subtitle);
-		if (d.theme) q.set("theme", d.theme);
-		if (d.max) q.set("max", d.max);
-		q.set("color", color);
+		["site", "placement", "title", "subtitle", "theme", "max", "anonymous", "layout"].forEach(function (k) {
+			if (opt(k)) q.set(k, opt(k));
+		});
+		var c = opt("color");
+		q.set("color", /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : color);
 		return base + "/record?" + q.toString();
 	}
 
-	function makeFrame() {
+	function makeFrame(o) {
 		var f = document.createElement("iframe");
-		f.src = recorderUrl();
+		f.src = recorderUrl(o);
 		f.title = label;
 		f.allow = "microphone";
 		f.setAttribute("allowtransparency", "true");
@@ -50,24 +59,46 @@
 		return f;
 	}
 
-	// Inline mode
-	if (d.mode === "inline") {
-		var mount = function () {
-			var targets = document.querySelectorAll("[data-voice-recorder]");
-			for (var i = 0; i < targets.length; i++) {
-				if (!targets[i].style.height) targets[i].style.height = "620px";
-				targets[i].appendChild(makeFrame());
-			}
-		};
-		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
-		else mount();
-		return;
+	// Inline recorders: every [data-voice-recorder] element on the page.
+	// window.VoiceWidget.mount() re-scans, for pages that add content later
+	// (single-page apps such as Next.js).
+	var inlineFrames = [];
+	function mountInline() {
+		var targets = document.querySelectorAll("[data-voice-recorder]");
+		for (var i = 0; i < targets.length; i++) {
+			if (targets[i].querySelector("iframe")) continue;
+			var o = targets[i].dataset;
+			var f = makeFrame({
+				site: o.site, placement: o.placement || "inline", title: o.title, layout: "inline",
+				subtitle: o.subtitle, theme: o.theme, max: o.max, anonymous: o.anonymous, color: o.color,
+			});
+			f.style.height = "430px"; // until the recorder reports its real height
+			f.style.transition = "height .2s ease";
+			f.setAttribute("scrolling", "no");
+			targets[i].appendChild(f);
+			inlineFrames.push(f);
+		}
 	}
+	window.addEventListener("message", function (e) {
+		if (e.origin !== base || !e.data || e.data.type !== "voice-widget:height") return;
+		for (var i = 0; i < inlineFrames.length; i++) {
+			if (inlineFrames[i].contentWindow === e.source) {
+				var h = Math.max(200, Math.min(2000, Number(e.data.height) || 0));
+				inlineFrames[i].style.height = h + "px";
+			}
+		}
+	});
+	window.VoiceWidget = { mount: mountInline };
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountInline);
+	else mountInline();
+
+	// data-mode="inline" means inline recorders only, no floating button.
+	if (d.mode === "inline") return;
 
 	// Floating button + modal
 	var style = document.createElement("style");
 	style.textContent =
-		".vw-btn{position:fixed;bottom:20px;" + position + ":20px;z-index:2147483000;display:flex;align-items:center;gap:10px;" +
+		".vw-btn{position:fixed;bottom:" + bottom + "px;" + position + ":20px;z-index:2147483000;display:flex;align-items:center;gap:10px;" +
 		"padding:0 20px 0 16px;height:52px;border:0;border-radius:26px;background:" + color + ";color:#fff;" +
 		"font:600 15px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;cursor:pointer;" +
 		"box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .15s ease}" +
@@ -103,7 +134,7 @@
 	var frame = null;
 	function open() {
 		if (!frame) {
-			frame = makeFrame();
+			frame = makeFrame({ placement: d.placement || "floating" });
 			modal.appendChild(frame);
 		}
 		overlay.classList.add("open");

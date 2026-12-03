@@ -39,6 +39,7 @@ export class AdminVoiceMessageList extends OpenAPIRoute {
 					.default("inbox")
 					.describe('"inbox" = new + read (everything not archived)'),
 				search: z.string().max(200).optional(),
+				site: z.string().max(64).optional().describe("Only messages from this site"),
 				page: z.number().int().min(1).default(1),
 				per_page: z.number().int().min(1).max(100).default(25),
 			}),
@@ -52,6 +53,9 @@ export class AdminVoiceMessageList extends OpenAPIRoute {
 							success: z.boolean(),
 							result: voiceMessage.array(),
 							counts: z.record(z.number()),
+							sites: z
+								.object({ site: z.string().nullable(), total: z.number(), new: z.number() })
+								.array(),
 							total: z.number(),
 						}),
 					},
@@ -71,16 +75,20 @@ export class AdminVoiceMessageList extends OpenAPIRoute {
 			where.push("status = ?");
 			binds.push(query.status);
 		}
+		if (query.site) {
+			where.push("site = ?");
+			binds.push(query.site);
+		}
 		if (query.search) {
-			const cols = ["name", "email", "note", "page_url"];
+			const cols = ["name", "email", "note", "page_url", "site"];
 			where.push(`(${cols.map((col) => `${col} LIKE ? ESCAPE '\\'`).join(" OR ")})`);
 			const like = `%${query.search.replace(/[%_]/g, "\\$&")}%`;
-			binds.push(like, like, like, like);
+			binds.push(...cols.map(() => like));
 		}
 		const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 		const offset = (query.page - 1) * query.per_page;
 
-		const [rows, total, counts] = await c.env.DB.batch([
+		const [rows, total, counts, sites] = await c.env.DB.batch([
 			c.env.DB.prepare(
 				`SELECT * FROM voice_messages ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
 			).bind(...binds, query.per_page, offset),
@@ -89,6 +97,10 @@ export class AdminVoiceMessageList extends OpenAPIRoute {
 			),
 			c.env.DB.prepare(
 				"SELECT status, COUNT(*) AS n FROM voice_messages GROUP BY status",
+			),
+			c.env.DB.prepare(
+				`SELECT site, COUNT(*) AS total, SUM(status = 'new') AS new
+				 FROM voice_messages GROUP BY site ORDER BY total DESC`,
 			),
 		]);
 
@@ -101,6 +113,9 @@ export class AdminVoiceMessageList extends OpenAPIRoute {
 			success: true,
 			result: (rows.results as VoiceMessageRow[]).map(serializeVoiceMessage),
 			counts: countMap,
+			sites: (sites.results as { site: string | null; total: number; new: number | null }[]).map(
+				(r) => ({ site: r.site, total: r.total, new: r.new ?? 0 }),
+			),
 			total: (total.results[0] as { n: number }).n,
 		};
 	}
