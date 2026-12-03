@@ -3,6 +3,10 @@ import { Hono } from "hono";
 import { tasksRouter } from "./endpoints/tasks/router";
 import { ContentfulStatusCode } from "hono/utils/http-status";
 import { DummyEndpoint } from "./endpoints/dummyEndpoint";
+import {
+	adminVoiceRouter,
+	publicVoiceRouter,
+} from "./endpoints/voiceMessages/router";
 
 // Start a Hono app
 const app = new Hono<{ Bindings: Env }>();
@@ -39,6 +43,16 @@ const openapi = fromHono(app, {
 		},
 	},
 });
+
+openapi.registry.registerComponent("securitySchemes", "adminToken", {
+	type: "http",
+	scheme: "bearer",
+	description: "The ADMIN_TOKEN secret",
+});
+
+// Voice messages: public submission + admin inbox API
+openapi.route("/api/voice-messages", publicVoiceRouter);
+openapi.route("/api/admin/voice-messages", adminVoiceRouter);
 
 // Register Tasks Sub router
 openapi.route("/tasks", tasksRouter);

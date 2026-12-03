@@ -54,6 +54,58 @@ A live public deployment of this template is available at [https://openapi-templ
    npx wrangler tail
    ```
 
+## Voice messages (SpeakPipe-style recorder)
+
+Visitors can record a voice message in the browser and send it. You listen, reply, archive or delete messages in a private admin inbox.
+
+| URL | Who | What |
+| --- | --- | --- |
+| `/record` | Audience | Standalone recorder page (share the link anywhere) |
+| `/widget.js` | Your website | Embed script: floating button + popup recorder, or inline |
+| `/admin` | You | Inbox: play, download, reply by email, archive, delete |
+| `/api/voice-messages` | Public API | `POST` multipart upload (used by the recorder) |
+| `/api/admin/voice-messages` | Admin API | List / read / update / delete / download audio (Bearer token) |
+
+Audio is stored in **R2** (`VOICE_BUCKET`) and message details in **D1** (`voice_messages` table).
+
+### Setup
+
+```bash
+npx wrangler r2 bucket create voice-messages
+npx wrangler d1 migrations apply DB --remote
+npx wrangler secret put ADMIN_TOKEN    # a long random string, used to sign in to /admin
+npx wrangler deploy
+```
+
+For local development, copy `.dev.vars.example` to `.dev.vars` and run `npm run dev`. Then open http://localhost:8787/record and http://localhost:8787/admin.
+
+### Add it to your website
+
+Floating button in the corner of every page:
+
+```html
+<script src="https://YOUR-WORKER.workers.dev/widget.js" defer
+        data-label="Send us a voice message"
+        data-color="#d9462b"
+        data-position="right"></script>
+```
+
+Inline recorder inside your page:
+
+```html
+<div data-voice-recorder style="height:620px"></div>
+<script src="https://YOUR-WORKER.workers.dev/widget.js" defer data-mode="inline"></script>
+```
+
+Optional attributes: `data-title`, `data-subtitle`, `data-theme` (`light`/`dark`), `data-max` (max seconds, default 300).
+
+### Configuration (`wrangler.jsonc` → `vars`)
+
+- `ALLOWED_ORIGINS`: origins allowed to call `POST /api/voice-messages` directly (default `*`). The widget doesn't need this because it runs in an iframe on the Worker's own origin.
+- `MAX_DURATION_SECONDS`: longest allowed recording (default 300). Uploads are capped at 20 MB.
+
+Spam protection is a hidden honeypot field. For heavier abuse, add [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) or a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) on `/api/voice-messages`.
+
 ## Testing
 
 This template includes integration tests using [Vitest](https://vitest.dev/). To run the tests locally:

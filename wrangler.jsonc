@@ -6,11 +6,34 @@
 	"observability": {
 		"enabled": true
 	},
+	// Static pages: /record (audience recorder), /admin (inbox), /widget.js (embed script)
+	"assets": {
+		"directory": "./public",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none"
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",
 			"database_name": "openapi-template-db",
 			"database_id": "4d128630-2137-4e92-a6b8-0656e7a2c652"
 		}
-	]
+	],
+	// Audio files for voice messages
+	"r2_buckets": [
+		{
+			"binding": "VOICE_BUCKET",
+			"bucket_name": "voice-messages"
+		}
+	],
+	"vars": {
+		// Comma-separated list of website origins allowed to post voice messages
+		// directly to the API (e.g. "https://example.com,https://www.example.com").
+		// "*" allows any origin. The embedded widget (iframe) does not need this.
+		"ALLOWED_ORIGINS": "*",
+		// Maximum recording length in seconds
+		"MAX_DURATION_SECONDS": "300"
+	}
+	// ADMIN_TOKEN is a secret: `npx wrangler secret put ADMIN_TOKEN`
+	// For local dev, put ADMIN_TOKEN=... in .dev.vars
 }

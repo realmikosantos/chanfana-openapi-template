@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave a Voice Message</title>
+<style>
+:root {
+	--bg: #f6f5f2;
+	--card: #ffffff;
+	--text: #1c1b19;
+	--muted: #6b6862;
+	--border: #e4e1da;
+	--accent: #d9462b;
+	--accent-ink: #ffffff;
+	--accent-soft: rgba(217, 70, 43, 0.12);
+	--field: #faf9f7;
+	--ok: #1f8a4c;
+	--err: #b3261e;
+	--shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #141412; --card: #1d1c1a; --text: #f1efe9; --muted: #a29e95;
+		--border: #33312d; --accent: #ff6a4d; --accent-ink: #1a0b07;
+		--accent-soft: rgba(255,106,77,.16); --field: #252421; --ok: #4cc47f; --err: #ff8a80;
+		--shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #141412; --card: #1d1c1a; --text: #f1efe9; --muted: #a29e95;
+	--border: #33312d; --accent: #ff6a4d; --accent-ink: #1a0b07;
+	--accent-soft: rgba(255,106,77,.16); --field: #252421; --ok: #4cc47f; --err: #ff8a80;
+	--shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+	background: var(--bg);
+	color: var(--text);
+	font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	min-height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px 16px;
+}
+body.embed { background: transparent; padding: 0; min-height: 0; display: block; }
+.card {
+	width: 100%;
+	max-width: 440px;
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 20px;
+	box-shadow: var(--shadow);
+	padding: 28px 24px 24px;
+	position: relative;
+}
+body.embed .card { max-width: none; border-radius: 16px; min-height: 100vh; border: 0; box-shadow: none; }
+.close {
+	position: absolute; top: 12px; right: 12px;
+	width: 36px; height: 36px; border-radius: 50%;
+	border: 0; background: transparent; color: var(--muted);
+	font-size: 22px; line-height: 1; cursor: pointer; display: none;
+}
+body.embed .close { display: block; }
+.close:hover { background: var(--field); color: var(--text); }
+h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -0.01em; text-align: center; }
+.sub { color: var(--muted); margin: 0 0 24px; text-align: center; font-size: 15px; }
+
+.stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.rec-btn {
+	--size: 104px;
+	width: var(--size); height: var(--size);
+	border-radius: 50%;
+	border: 0;
+	background: var(--accent);
+	color: var(--accent-ink);
+	cursor: pointer;
+	display: grid; place-items: center;
+	position: relative;
+	transition: transform .15s ease;
+	box-shadow: 0 0 0 0 var(--accent-soft);
+}
+.rec-btn:hover { transform: scale(1.04); }
+.rec-btn:active { transform: scale(.97); }
+.rec-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+.rec-btn svg { width: 40px; height: 40px; }
+.rec-btn.recording { animation: pulse 1.6s ease-out infinite; }
+.rec-btn .stop-icon { display: none; width: 30px; height: 30px; border-radius: 6px; background: currentColor; }
+.rec-btn.recording .mic-icon { display: none; }
+.rec-btn.recording .stop-icon { display: block; }
+@keyframes pulse {
+	0% { box-shadow: 0 0 0 0 var(--accent-soft), 0 0 0 0 var(--accent-soft); }
+	100% { box-shadow: 0 0 0 18px transparent, 0 0 0 36px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .rec-btn.recording { animation: none; box-shadow: 0 0 0 8px var(--accent-soft); } }
+
+.timer { font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 600; letter-spacing: .02em; }
+.timer small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.hint { color: var(--muted); font-size: 14px; text-align: center; min-height: 21px; margin: 0; }
+
+.meter { display: flex; align-items: center; gap: 3px; height: 36px; width: 100%; max-width: 260px; justify-content: center; }
+.meter span { width: 4px; border-radius: 2px; background: var(--accent); height: 4px; opacity: .85; transition: height .06s linear; }
+
+.review { width: 100%; display: none; flex-direction: column; gap: 14px; }
+.review audio { width: 100%; }
+.row { display: flex; gap: 10px; }
+.btn {
+	flex: 1;
+	min-height: 44px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	background: var(--field);
+	color: var(--text);
+	font: inherit; font-weight: 600; font-size: 15px;
+	cursor: pointer;
+	padding: 10px 16px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+form { display: flex; flex-direction: column; gap: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+label .opt { font-weight: 400; color: var(--muted); }
+input, textarea {
+	font: inherit; font-size: 16px;
+	color: var(--text);
+	background: var(--field);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	padding: 10px 12px;
+	width: 100%;
+}
+textarea { resize: vertical; min-height: 72px; }
+input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.progress { height: 6px; background: var(--field); border-radius: 3px; overflow: hidden; display: none; }
+.progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.error { color: var(--err); font-size: 14px; margin: 0; min-height: 0; }
+.error:empty { display: none; }
+
+.done { display: none; text-align: center; padding: 12px 0 4px; }
+.done .check {
+	width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 16px;
+	background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok);
+	display: grid; place-items: center;
+}
+.done h2 { margin: 0 0 6px; font-size: 20px; }
+.done p { color: var(--muted); margin: 0 0 20px; }
+.foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+	<button class="close" id="close" type="button" aria-label="Close">&times;</button>
+
+	<div id="recordView">
+		<h1 id="title">Leave us a voice message</h1>
+		<p class="sub" id="subtitle">Press the button and start talking. You can listen back before sending.</p>
+
+		<div class="stage">
+			<button class="rec-btn" id="recBtn" type="button" aria-label="Start recording">
+				<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+				<span class="stop-icon" aria-hidden="true"></span>
+			</button>
+			<div class="timer" aria-live="off"><span id="time">0:00</span> <small id="limit">/ 5:00</small></div>
+			<div class="meter" id="meter" aria-hidden="true"></div>
+			<p class="hint" id="hint" role="status">Tap to record</p>
+		</div>
+
+		<div class="review" id="review">
+			<audio id="player" controls preload="metadata"></audio>
+			<div class="row">
+				<button class="btn" id="redoBtn" type="button">Re-record</button>
+			</div>
+			<form id="form" novalidate>
+				<label><span>Your name <span class="opt">(optional)</span></span>
+					<input name="name" maxlength="100" autocomplete="name">
+				</label>
+				<label><span>Email <span class="opt">(optional, so we can reply)</span></span>
+					<input name="email" type="email" maxlength="254" autocomplete="email">
+				</label>
+				<label><span>Note <span class="opt">(optional)</span></span>
+					<textarea name="note" maxlength="1000" rows="2"></textarea>
+				</label>
+				<div class="hp" aria-hidden="true">
+					<label>Website <input name="website" tabindex="-1" autocomplete="off"></label>
+				</div>
+				<div class="progress" id="progress"><div></div></div>
+				<p class="error" id="error" role="alert"></p>
+				<button class="btn primary" id="sendBtn" type="submit">Send message</button>
+			</form>
+		</div>
+	</div>
+
+	<div class="done" id="doneView" role="status">
+		<div class="check">
+			<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+		</div>
+		<h2>Thanks! Message received.</h2>
+		<p id="doneText">We'll give it a listen soon.</p>
+		<button class="btn" id="againBtn" type="button">Record another</button>
+	</div>
+
+	<p class="foot" id="foot">Your recording is only shared with the site owner.</p>
+</main>
+
+<script>
+(() => {
+	const params = new URLSearchParams(location.search);
+	const embed = params.get("embed") === "1";
+	const pageUrl = params.get("page") || (embed ? document.referrer : "") || "";
+	const MAX_SECONDS = Math.min(Math.max(Number(params.get("max")) || 300, 10), 600);
+
+	if (embed) document.body.classList.add("embed");
+	if (params.get("theme") === "light" || params.get("theme") === "dark") {
+		document.documentElement.dataset.theme = params.get("theme");
+	}
+	if (params.get("title")) document.getElementById("title").textContent = params.get("title");
+	if (params.get("subtitle")) document.getElementById("subtitle").textContent = params.get("subtitle");
+	const accent = params.get("color");
+	if (accent && /^#?[0-9a-f]{3,8}$/i.test(accent)) {
+		const c = accent.startsWith("#") ? accent : "#" + accent;
+		document.documentElement.style.setProperty("--accent", c);
+		document.documentElement.style.setProperty("--accent-soft", c + "33");
+	}
+
+	const $ = (id) => document.getElementById(id);
+	const recBtn = $("recBtn"), timeEl = $("time"), hint = $("hint"), meter = $("meter");
+	const review = $("review"), player = $("player"), form = $("form");
+	const sendBtn = $("sendBtn"), errorEl = $("error"), progress = $("progress");
+	const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+	$("limit").textContent = "/ " + fmt(MAX_SECONDS);
+
+	const BARS = 24;
+	for (let i = 0; i < BARS; i++) meter.appendChild(document.createElement("span"));
+	const bars = [...meter.children];
+
+	let stream, recorder, chunks = [], blob = null, mimeType = "";
+	let startedAt = 0, elapsed = 0, tick = null, audioCtx, analyser, raf;
+
+	function pickMimeType() {
+		const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"];
+		if (!window.MediaRecorder) return "";
+		return types.find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+	}
+
+	function setError(msg) { errorEl.textContent = msg || ""; }
+
+	function drawMeter() {
+		const data = new Uint8Array(analyser.frequencyBinCount);
+		const loop = () => {
+			analyser.getByteTimeDomainData(data);
+			let sum = 0;
+			for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+			const level = Math.min(1, Math.sqrt(sum / data.length) * 4);
+			bars.forEach((b, i) => {
+				const shape = 1 - Math.abs(i - (BARS - 1) / 2) / (BARS / 2);
+				const h = 4 + level * 32 * (0.35 + 0.65 * shape) * (0.75 + Math.random() * 0.5);
+				b.style.height = Math.min(36, h) + "px";
+			});
+			raf = requestAnimationFrame(loop);
+		};
+		loop();
+	}
+
+	function resetMeter() { cancelAnimationFrame(raf); bars.forEach((b) => (b.style.height = "4px")); }
+
+	async function start() {
+		setError("");
+		if (!navigator.mediaDevices || !window.MediaRecorder) {
+			hint.textContent = "Sorry, your browser can't record audio. Please try Chrome, Safari or Firefox.";
+			return;
+		}
+		try {
+			stream = await navigator.mediaDevices.getUserMedia({
+				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+			});
+		} catch (e) {
+			hint.textContent = e && e.name === "NotAllowedError"
+				? "Microphone access was blocked. Allow it in your browser settings and try again."
+				: "We couldn't find a microphone.";
+			return;
+		}
+		mimeType = pickMimeType();
+		recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 64000 } : undefined);
+		mimeType = recorder.mimeType || mimeType || "audio/webm";
+		chunks = [];
+		recorder.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+		recorder.onstop = onStopped;
+		recorder.start(1000);
+
+		try {
+			audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+			analyser = audioCtx.createAnalyser();
+			analyser.fftSize = 512;
+			audioCtx.createMediaStreamSource(stream).connect(analyser);
+			drawMeter();
+		} catch (_) { /* meter is decorative */ }
+
+		startedAt = performance.now();
+		elapsed = 0;
+		recBtn.classList.add("recording");
+		recBtn.setAttribute("aria-label", "Stop recording");
+		hint.textContent = "Recording… tap to stop";
+		review.style.display = "none";
+		tick = setInterval(() => {
+			elapsed = (performance.now() - startedAt) / 1000;
+			timeEl.textContent = fmt(elapsed);
+			if (elapsed >= MAX_SECONDS) stop();
+			else if (MAX_SECONDS - elapsed <= 10) hint.textContent = Math.ceil(MAX_SECONDS - elapsed) + " seconds left";
+		}, 200);
+	}
+
+	function stop() {
+		if (!recorder || recorder.state === "inactive") return;
+		clearInterval(tick);
+		elapsed = (performance.now() - startedAt) / 1000;
+		recorder.stop();
+		stream.getTracks().forEach((t) => t.stop());
+		if (audioCtx) audioCtx.close();
+		resetMeter();
+		recBtn.classList.remove("recording");
+		recBtn.setAttribute("aria-label", "Record again");
+	}
+
+	function onStopped() {
+		blob = new Blob(chunks, { type: mimeType });
+		if (elapsed < 1 || blob.size < 500) {
+			hint.textContent = "That was very short. Tap to try again.";
+			blob = null;
+			return;
+		}
+		if (player.src) URL.revokeObjectURL(player.src);
+		player.src = URL.createObjectURL(blob);
+		timeEl.textContent = fmt(elapsed);
+		hint.textContent = "Listen back, then send it to us.";
+		recBtn.parentElement.querySelector(".meter").hidden = true;
+		review.style.display = "flex";
+		recBtn.hidden = true;
+		form.elements.name.focus({ preventScroll: true });
+	}
+
+	function resetRecording() {
+		blob = null;
+		if (player.src) { URL.revokeObjectURL(player.src); player.removeAttribute("src"); player.load(); }
+		review.style.display = "none";
+		recBtn.hidden = false;
+		meter.hidden = false;
+		timeEl.textContent = "0:00";
+		hint.textContent = "Tap to record";
+		setError("");
+	}
+
+	recBtn.addEventListener("click", () => {
+		if (recorder && recorder.state === "recording") stop();
+		else start();
+	});
+	$("redoBtn").addEventListener("click", () => { resetRecording(); start(); });
+
+	form.addEventListener("submit", (e) => {
+		e.preventDefault();
+		if (!blob) return;
+		setError("");
+		const email = form.elements.email.value.trim();
+		if (email && !form.elements.email.checkValidity()) {
+			setError("Please check your email address.");
+			form.elements.email.focus();
+			return;
+		}
+		const ext = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+		const fd = new FormData();
+		fd.append("audio", blob, "message." + ext);
+		fd.append("duration", elapsed.toFixed(1));
+		fd.append("name", form.elements.name.value);
+		fd.append("email", email);
+		fd.append("note", form.elements.note.value);
+		fd.append("website", form.elements.website.value);
+		fd.append("page_url", pageUrl);
+
+		const xhr = new XMLHttpRequest();
+		xhr.open("POST", "/api/voice-messages");
+		sendBtn.disabled = true;
+		sendBtn.textContent = "Sending…";
+		progress.style.display = "block";
+		const bar = progress.firstElementChild;
+		bar.style.width = "0";
+		xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) bar.style.width = (ev.loaded / ev.total) * 100 + "%"; };
+		xhr.onload = () => {
+			sendBtn.disabled = false;
+			sendBtn.textContent = "Send message";
+			progress.style.display = "none";
+			if (xhr.status >= 200 && xhr.status < 300) {
+				$("recordView").hidden = true;
+				$("doneView").style.display = "block";
+				if (embed) parent.postMessage({ type: "voice-widget:sent" }, "*");
+				return;
+			}
+			let msg = "Something went wrong. Please try again.";
+			try { const r = JSON.parse(xhr.responseText); if (r.errors && r.errors[0]) msg = r.errors[0].message; } catch (_) {}
+			setError(msg);
+		};
+		xhr.onerror = () => {
+			sendBtn.disabled = false;
+			sendBtn.textContent = "Send message";
+			progress.style.display = "none";
+			setError("Network error. Check your connection and try again.");
+		};
+		xhr.send(fd);
+	});
+
+	$("againBtn").addEventListener("click", () => {
+		form.reset();
+		$("doneView").style.display = "none";
+		$("recordView").hidden = false;
+		resetRecording();
+	});
+
+	$("close").addEventListener("click", () => {
+		stop();
+		parent.postMessage({ type: "voice-widget:close" }, "*");
+	});
+})();
+</script>
+</body>
+</html>

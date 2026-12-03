@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Voice Message Inbox</title>
+<style>
+:root {
+	--bg: #f6f5f2; --panel: #ffffff; --text: #1c1b19; --muted: #6b6862;
+	--border: #e4e1da; --hover: #f1efea; --accent: #d9462b; --accent-ink: #fff;
+	--new: #d9462b; --field: #faf9f7; --danger: #b3261e; --ok: #1f8a4c;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #141412; --panel: #1d1c1a; --text: #f1efe9; --muted: #a29e95;
+		--border: #33312d; --hover: #262522; --accent: #ff6a4d; --accent-ink: #1a0b07;
+		--new: #ff6a4d; --field: #252421; --danger: #ff8a80; --ok: #4cc47f;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #141412; --panel: #1d1c1a; --text: #f1efe9; --muted: #a29e95;
+	--border: #33312d; --hover: #262522; --accent: #ff6a4d; --accent-ink: #1a0b07;
+	--new: #ff6a4d; --field: #252421; --danger: #ff8a80; --ok: #4cc47f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+
+/* Login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.login form { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px; display: flex; flex-direction: column; gap: 14px; }
+.login h1 { margin: 0; font-size: 20px; }
+.login p { margin: 0; color: var(--muted); font-size: 14px; }
+.field { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; font-size: 16px; }
+.field:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+.err { color: var(--danger); font-size: 14px; margin: 0; }
+.err:empty { display: none; }
+
+/* Buttons */
+.btn { border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 7px 12px; cursor: pointer; font-size: 14px; font-weight: 600; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); }
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible, .msg-head:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.badge { background: var(--new); color: var(--accent-ink); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 8px; }
+.badge:empty, .badge[data-n="0"] { display: none; }
+.head-actions { display: flex; gap: 8px; }
+
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 4px; overflow-x: auto; max-width: 100%; }
+.tab { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--hover); color: var(--text); }
+.tab .n { font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.search { flex: 1; min-width: 180px; }
+
+/* List */
+.list { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.msg { border-top: 1px solid var(--border); }
+.msg:first-child { border-top: 0; }
+.msg-head { display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; align-items: center; padding: 14px 16px; cursor: pointer; width: 100%; text-align: left; background: none; border: 0; }
+.msg-head:hover { background: var(--hover); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--new); }
+.msg[data-status="read"] .dot, .msg[data-status="archived"] .dot { background: transparent; }
+.who { min-width: 0; }
+.who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg[data-status="new"] .who strong { font-weight: 700; }
+.msg:not([data-status="new"]) .who strong { font-weight: 500; }
+.preview { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.meta { text-align: right; color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meta .dur { display: block; color: var(--text); font-weight: 600; }
+
+.detail { padding: 4px 16px 18px 40px; display: none; }
+.msg.open .detail { display: block; }
+.msg.open .msg-head { background: var(--hover); }
+.detail audio { width: 100%; margin: 6px 0 12px; }
+.loading-audio { color: var(--muted); font-size: 13px; margin: 8px 0 12px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 14px; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+dd a { color: var(--accent); }
+.note { white-space: pre-wrap; background: var(--field); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; font-size: 14px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.empty { padding: 48px 16px; text-align: center; color: var(--muted); }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+[hidden] { display: none !important; }
+
+@media (max-width: 560px) {
+	.detail { padding-left: 16px; }
+	.meta .when { display: none; }
+	dl { grid-template-columns: 1fr; gap: 0; }
+	dt { margin-top: 6px; }
+}
+</style>
+</head>
+<body>
+
+<div class="login" id="loginView" hidden>
+	<form id="loginForm">
+		<h1>Voice message inbox</h1>
+		<p>Enter your admin token to see messages from your website visitors.</p>
+		<input class="field" id="tokenInput" type="password" autocomplete="current-password" placeholder="Admin token" required aria-label="Admin token">
+		<label class="check"><input type="checkbox" id="remember"> Remember on this device</label>
+		<p class="err" id="loginErr" role="alert"></p>
+		<button class="btn primary" type="submit" style="justify-content:center">Sign in</button>
+	</form>
+</div>
+
+<div class="wrap" id="appView" hidden>
+	<header>
+		<h1>Voice messages <span class="badge" id="newBadge"></span></h1>
+		<div class="head-actions">
+			<button class="btn" id="refreshBtn" type="button">Refresh</button>
+			<button class="btn" id="logoutBtn" type="button">Sign out</button>
+		</div>
+	</header>
+
+	<div class="toolbar">
+		<div class="tabs" role="tablist" aria-label="Filter">
+			<button class="tab" role="tab" data-status="inbox" aria-selected="true">Inbox<span class="n" data-count="inbox"></span></button>
+			<button class="tab" role="tab" data-status="new" aria-selected="false">Unheard<span class="n" data-count="new"></span></button>
+			<button class="tab" role="tab" data-status="archived" aria-selected="false">Archived<span class="n" data-count="archived"></span></button>
+			<button class="tab" role="tab" data-status="all" aria-selected="false">All</button>
+		</div>
+		<input class="field search" id="search" type="search" placeholder="Search name, email, note, page" aria-label="Search">
+	</div>
+
+	<div class="list" id="list" aria-live="polite"></div>
+	<div class="pager" id="pager" hidden>
+		<button class="btn" id="prevBtn" type="button">← Newer</button>
+		<span id="pageInfo"></span>
+		<button class="btn" id="nextBtn" type="button">Older →</button>
+	</div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+	const KEY = "voice-admin-token";
+	const PER_PAGE = 25;
+	const $ = (id) => document.getElementById(id);
+	const state = { status: "inbox", page: 1, search: "", items: [], total: 0, openId: null };
+	const audioUrls = new Map();
+	let token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || "";
+
+	function toast(msg) {
+		const t = $("toast");
+		t.textContent = msg;
+		t.classList.add("show");
+		clearTimeout(toast._t);
+		toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+	}
+
+	async function api(path, opts = {}) {
+		const res = await fetch("/api/admin/voice-messages" + path, {
+			...opts,
+			headers: { Authorization: "Bearer " + token, ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) },
+		});
+		if (res.status === 401) { logout("Your session expired or the token is wrong."); throw new Error("unauthorized"); }
+		return res;
+	}
+
+	function showLogin(msg) {
+		$("appView").hidden = true;
+		$("loginView").hidden = false;
+		$("loginErr").textContent = msg || "";
+		$("tokenInput").focus();
+	}
+
+	function logout(msg) {
+		token = "";
+		sessionStorage.removeItem(KEY);
+		localStorage.removeItem(KEY);
+		audioUrls.forEach((u) => URL.revokeObjectURL(u));
+		audioUrls.clear();
+		showLogin(msg);
+	}
+
+	$("loginForm").addEventListener("submit", async (e) => {
+		e.preventDefault();
+		token = $("tokenInput").value.trim();
+		$("loginErr").textContent = "";
+		const res = await fetch("/api/admin/voice-messages?per_page=1", { headers: { Authorization: "Bearer " + token } });
+		if (res.status === 401) { $("loginErr").textContent = "That token isn't right."; return; }
+		if (!res.ok) {
+			let m = "Couldn't sign in (" + res.status + ").";
+			try { const j = await res.json(); if (j.errors && j.errors[0]) m = j.errors[0].message; } catch (_) {}
+			$("loginErr").textContent = m;
+			return;
+		}
+		($("remember").checked ? localStorage : sessionStorage).setItem(KEY, token);
+		$("tokenInput").value = "";
+		startApp();
+	});
+
+	$("logoutBtn").addEventListener("click", () => logout());
+	$("refreshBtn").addEventListener("click", () => load());
+
+	document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
+		document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+		state.status = tab.dataset.status;
+		state.page = 1;
+		load();
+	}));
+
+	let searchTimer;
+	$("search").addEventListener("input", (e) => {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => { state.search = e.target.value.trim(); state.page = 1; load(); }, 300);
+	});
+	$("prevBtn").addEventListener("click", () => { state.page--; load(); });
+	$("nextBtn").addEventListener("click", () => { state.page++; load(); });
+
+	const fmtDur = (s) => s == null ? "—" : Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+	const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+	function fmtWhen(iso) {
+		const d = new Date(iso), now = new Date();
+		const sameDay = d.toDateString() === now.toDateString();
+		return sameDay ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+			: d.toLocaleDateString([], { month: "short", day: "numeric", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+	}
+	function el(tag, attrs = {}, ...kids) {
+		const n = document.createElement(tag);
+		for (const [k, v] of Object.entries(attrs)) {
+			if (k === "class") n.className = v;
+			else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+			else if (v !== undefined && v !== null) n.setAttribute(k, v);
+		}
+		for (const k of kids) if (k != null) n.append(k);
+		return n;
+	}
+
+	async function load() {
+		const q = new URLSearchParams({ status: state.status, page: state.page, per_page: PER_PAGE });
+		if (state.search) q.set("search", state.search);
+		let data;
+		try {
+			const res = await api("?" + q);
+			data = await res.json();
+			if (!res.ok) throw new Error((data.errors && data.errors[0] && data.errors[0].message) || res.status);
+		} catch (e) {
+			if (e.message !== "unauthorized") toast("Couldn't load messages: " + e.message);
+			return;
+		}
+		state.items = data.result;
+		state.total = data.total;
+		const c = data.counts;
+		$("newBadge").textContent = c.new || "";
+		$("newBadge").dataset.n = c.new || 0;
+		document.querySelector('[data-count="inbox"]').textContent = (c.new + c.read) || "";
+		document.querySelector('[data-count="new"]').textContent = c.new || "";
+		document.querySelector('[data-count="archived"]').textContent = c.archived || "";
+		document.title = (c.new ? "(" + c.new + ") " : "") + "Voice Message Inbox";
+		render();
+	}
+
+	function render() {
+		const list = $("list");
+		list.replaceChildren();
+		if (!state.items.length) {
+			list.append(el("div", { class: "empty" }, state.search ? "No messages match your search." :
+				state.status === "archived" ? "Nothing archived yet." : "No voice messages yet. Share your recorder link to start collecting them."));
+		}
+		for (const m of state.items) list.append(renderItem(m));
+		const pages = Math.max(1, Math.ceil(state.total / PER_PAGE));
+		$("pager").hidden = pages <= 1;
+		$("pageInfo").textContent = "Page " + state.page + " of " + pages;
+		$("prevBtn").disabled = state.page <= 1;
+		$("nextBtn").disabled = state.page >= pages;
+	}
+
+	function renderItem(m) {
+		const title = m.name || m.email || "Anonymous visitor";
+		const preview = m.note || (m.name && m.email ? m.email : "") || (m.page_url ? "From " + m.page_url : "Voice message");
+		const head = el("button", { class: "msg-head", type: "button", "aria-expanded": String(state.openId === m.id), onclick: () => toggle(m.id) },
+			el("span", { class: "dot", "aria-label": m.status === "new" ? "Unheard" : null }),
+			el("span", { class: "who" }, el("strong", {}, title), el("span", { class: "preview" }, preview)),
+			el("span", { class: "meta" }, el("span", { class: "dur" }, fmtDur(m.duration_seconds)), el("span", { class: "when" }, fmtWhen(m.created_at))),
+		);
+		const item = el("div", { class: "msg" + (state.openId === m.id ? " open" : ""), "data-status": m.status, "data-id": m.id }, head);
+		if (state.openId === m.id) item.append(renderDetail(m));
+		return item;
+	}
+
+	function renderDetail(m) {
+		const audioSlot = el("div", {}, el("p", { class: "loading-audio" }, "Loading audio…"));
+		loadAudio(m, audioSlot);
+		const rows = [
+			["Received", new Date(m.created_at).toLocaleString()],
+			m.name && ["Name", m.name],
+			m.email && ["Email", el("a", { href: "mailto:" + m.email }, m.email)],
+			m.page_url && ["Page", /^https?:\/\//i.test(m.page_url) ? el("a", { href: m.page_url, target: "_blank", rel: "noopener noreferrer" }, m.page_url) : m.page_url],
+			m.country && ["Country", m.country],
+			["Length", fmtDur(m.duration_seconds) + " · " + fmtSize(m.size_bytes)],
+		].filter(Boolean);
+		const dl = el("dl");
+		for (const [k, v] of rows) dl.append(el("dt", {}, k), el("dd", {}, v));
+
+		const actions = el("div", { class: "actions" },
+			m.email ? el("a", { class: "btn primary", href: "mailto:" + m.email + "?subject=" + encodeURIComponent("Re: your voice message") }, "Reply by email") : null,
+			el("button", { class: "btn", type: "button", onclick: () => download(m) }, "Download"),
+			m.status === "archived"
+				? el("button", { class: "btn", type: "button", onclick: () => setStatus(m, "read") }, "Move to inbox")
+				: el("button", { class: "btn", type: "button", onclick: () => setStatus(m, "archived") }, "Archive"),
+			m.status === "read" ? el("button", { class: "btn", type: "button", onclick: () => setStatus(m, "new") }, "Mark unheard") : null,
+			el("button", { class: "btn danger", type: "button", onclick: () => remove(m) }, "Delete"),
+		);
+		return el("div", { class: "detail" }, audioSlot, m.note ? el("p", { class: "note" }, m.note) : null, dl, actions);
+	}
+
+	async function fetchAudio(m) {
+		if (audioUrls.has(m.id)) return audioUrls.get(m.id);
+		const res = await api("/" + m.id + "/audio");
+		if (!res.ok) throw new Error("Audio unavailable");
+		const url = URL.createObjectURL(await res.blob());
+		audioUrls.set(m.id, url);
+		return url;
+	}
+
+	async function loadAudio(m, slot) {
+		try {
+			const url = await fetchAudio(m);
+			const audio = el("audio", { controls: "", preload: "auto", src: url });
+			audio.addEventListener("play", () => { if (m.status === "new") setStatus(m, "read", true); }, { once: true });
+			slot.replaceChildren(audio);
+		} catch (e) {
+			slot.replaceChildren(el("p", { class: "err" }, "Couldn't load the recording."));
+		}
+	}
+
+	function toggle(id) {
+		state.openId = state.openId === id ? null : id;
+		render();
+	}
+
+	async function setStatus(m, status, quiet) {
+		const res = await api("/" + m.id, { method: "PATCH", body: JSON.stringify({ status }) });
+		if (!res.ok) { toast("Update failed"); return; }
+		if (quiet) {
+			// Just played: update in place without re-rendering (keeps audio playing).
+			m.status = status;
+			const node = document.querySelector('.msg[data-id="' + m.id + '"]');
+			if (node) node.dataset.status = status;
+			const badge = $("newBadge");
+			const n = Math.max(0, (Number(badge.dataset.n) || 0) - 1);
+			badge.dataset.n = n; badge.textContent = n || "";
+			document.querySelector('[data-count="new"]').textContent = n || "";
+			return;
+		}
+		if (status === "archived") { state.openId = null; toast("Archived"); }
+		else if (status === "read" && m.status === "archived") toast("Moved to inbox");
+		await load();
+	}
+
+	async function download(m) {
+		try {
+			const url = await fetchAudio(m);
+			const ext = m.mime_type.includes("mp4") ? "m4a" : m.mime_type.includes("ogg") ? "ogg" : m.mime_type.includes("mpeg") ? "mp3" : "webm";
+			const safe = (m.name || "visitor").replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40);
+			const a = el("a", { href: url, download: "voice-message-" + m.created_at.slice(0, 10) + "-" + safe + "." + ext });
+			document.body.append(a); a.click(); a.remove();
+		} catch (_) { toast("Download failed"); }
+	}
+
+	async function remove(m) {
+		if (!confirm("Delete this voice message permanently? This can't be undone.")) return;
+		const res = await api("/" + m.id, { method: "DELETE" });
+		if (!res.ok) { toast("Delete failed"); return; }
+		if (audioUrls.has(m.id)) { URL.revokeObjectURL(audioUrls.get(m.id)); audioUrls.delete(m.id); }
+		state.openId = null;
+		toast("Deleted");
+		await load();
+	}
+
+	function startApp() {
+		$("loginView").hidden = true;
+		$("appView").hidden = false;
+		load();
+	}
+
+	// Refresh when the tab regains focus, so new messages show up.
+	document.addEventListener("visibilitychange", () => { if (!document.hidden && token && state.openId === null) load(); });
+
+	if (token) startApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
