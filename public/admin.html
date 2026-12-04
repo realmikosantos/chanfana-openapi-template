@@ -128,6 +128,7 @@ dd a { color: var(--accent); }
 	<header>
 		<h1>Voice messages <span class="badge" id="newBadge"></span></h1>
 		<div class="head-actions">
+			<a class="btn" href="/links" target="_blank" rel="noopener">Make a link</a>
 			<button class="btn" id="refreshBtn" type="button">Refresh</button>
 			<button class="btn" id="logoutBtn" type="button">Sign out</button>
 		</div>
@@ -175,7 +176,7 @@ dd a { color: var(--accent); }
 		"article-top": "Top of article (tip/feedback)", "article-footer": "End of article", episodes: "Episodes page",
 		"post-a-job": "Post a job", "suggest-tool": "Suggest a tool", pitch: "60-second pitch", "ask-the-newsletter": "Ask the newsletter",
 	};
-	const placementName = (k) => PLACEMENT_NAMES[k] || k;
+	const placementName = (k) => PLACEMENT_NAMES[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, " "));
 	const audioUrls = new Map();
 	let token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || "";
 

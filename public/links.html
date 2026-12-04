@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Voice Link Maker</title>
+<style>
+:root {
+	--bg: #f6f5f2; --card: #ffffff; --text: #1c1b19; --muted: #6b675f;
+	--border: #e3e0d9; --accent: #d9462b; --accent-ink: #ffffff; --field: #ffffff; --ok: #1f8a4c;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #141412; --card: #1d1c1a; --text: #f1efe9; --muted: #a29e95;
+		--border: #33312d; --accent: #ff6a4d; --accent-ink: #1a0b07; --field: #252421; --ok: #4cc47f;
+	}
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+p.lead { color: var(--muted); margin: 0 0 24px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+label { display: block; font-weight: 600; font-size: .9rem; margin: 14px 0 4px; }
+label:first-child { margin-top: 0; }
+.hint { color: var(--muted); font-size: .82rem; font-weight: 400; }
+input[type=text], select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 14px; }
+input[type=color] { width: 48px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: none; padding: 2px; }
+.out { word-break: break-all; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.ok { color: var(--ok); font-size: .9rem; min-height: 1.4em; margin-top: 6px; }
+#qr { margin-top: 16px; display: none; }
+#qr img { background: #fff; padding: 10px; border-radius: 10px; width: 180px; height: 180px; image-rendering: pixelated; }
+.snippet { margin-top: 12px; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Voice link maker</h1>
+	<p class="lead">Make a link you can paste anywhere: a newsletter, social bio, email signature, podcast show notes or a QR code. Anyone who clicks it can record a voice message, and it lands in your inbox labelled with where it came from.</p>
+
+	<div class="card">
+		<label for="site">Which brand is this for?</label>
+		<select id="site">
+			<option value="podwires">Podwires</option>
+			<option value="financialregister">Financial Register</option>
+			<option value="joinpodwires">JoinPodwires</option>
+			<option value="podtoolbox">PodToolbox</option>
+			<option value="trailermixtape">Trailer Mixtape</option>
+		</select>
+
+		<label for="where">Where will you share it? <span class="hint">Shown in your inbox, e.g. "Instagram bio", "Newsletter 12 Dec", "Email signature"</span></label>
+		<input type="text" id="where" placeholder="Instagram bio" maxlength="60">
+
+		<label for="title">Heading people see <span class="hint">(optional)</span></label>
+		<input type="text" id="title" placeholder="Send us a voice message" maxlength="80">
+
+		<label for="subtitle">Short instruction under it <span class="hint">(optional)</span></label>
+		<input type="text" id="subtitle" placeholder="Tell us what you think. Add your email if you'd like a reply." maxlength="160">
+
+		<div class="row" style="margin-top:14px">
+			<label for="color" style="margin:0">Button colour</label>
+			<input type="color" id="color" value="#d9462b">
+			<button class="btn" type="button" id="resetColor">Use brand colour</button>
+		</div>
+
+		<label class="check"><input type="checkbox" id="anonymous"> Anonymous: don't ask for name or email</label>
+	</div>
+
+	<div class="card">
+		<h2>Your link</h2>
+		<div class="out" id="link"></div>
+		<div class="actions">
+			<button class="btn primary" type="button" id="copy">Copy link</button>
+			<a class="btn" id="test" target="_blank" rel="noopener">Open to test</a>
+			<button class="btn" type="button" id="qrBtn">Show QR code</button>
+		</div>
+		<div class="ok" id="msg" role="status"></div>
+		<div id="qr"><img id="qrImg" alt="QR code for your voice link"><div class="actions"><a class="btn" id="qrDownload" download="voice-link-qr.gif">Download QR</a></div></div>
+
+		<div class="snippet">
+			<h2 style="margin-top:16px">Button for emails or web pages</h2>
+			<div class="out" id="html"></div>
+			<div class="actions"><button class="btn" type="button" id="copyHtml">Copy button code</button></div>
+		</div>
+	</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	const SITE_COLORS = { podwires: "#d9462b", financialregister: "#0F6E56", joinpodwires: "#00154F", podtoolbox: "#d9462b", trailermixtape: "#d9462b" };
+	const siteColor = () => SITE_COLORS[$("site").value] || "#d9462b";
+	let colorTouched = false;
+	const slug = (s) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
+	function build() {
+		const u = new URL("/record", location.origin);
+		u.searchParams.set("site", $("site").value);
+		u.searchParams.set("placement", slug($("where").value) || "direct-link");
+		if ($("title").value.trim()) u.searchParams.set("title", $("title").value.trim());
+		if ($("subtitle").value.trim()) u.searchParams.set("subtitle", $("subtitle").value.trim());
+		const c = colorTouched ? $("color").value : siteColor();
+		if (c.toLowerCase() !== "#d9462b") u.searchParams.set("color", c);
+		if ($("anonymous").checked) u.searchParams.set("anonymous", "1");
+		return u.toString();
+	}
+	function esc(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+	function update() {
+		const link = build();
+		$("link").textContent = link;
+		$("test").href = link;
+		const color = colorTouched ? $("color").value : siteColor();
+		if (!colorTouched) $("color").value = color.toLowerCase();
+		const label = ($("title").value.trim() || "Send us a voice message");
+		$("html").textContent = '<a href="' + esc(link) + '" style="display:inline-block;padding:12px 20px;border-radius:999px;background:' + color + ';color:#ffffff;font-weight:600;text-decoration:none;font-family:sans-serif">🎙️ ' + esc(label) + '</a>';
+		if ($("qr").style.display === "block") drawQr(link);
+	}
+	function drawQr(link) {
+		if (typeof qrcode !== "function") { $("msg").textContent = "QR code couldn't load. Check your connection."; return; }
+		const q = qrcode(0, "M"); q.addData(link); q.make();
+		const src = q.createDataURL(8, 2);
+		$("qrImg").src = src; $("qrDownload").href = src;
+	}
+	async function copy(text, what) {
+		try { await navigator.clipboard.writeText(text); $("msg").textContent = what + " copied. Paste it anywhere."; }
+		catch { $("msg").textContent = "Couldn't copy automatically. Select the text above and copy it."; }
+		setTimeout(() => { $("msg").textContent = ""; }, 4000);
+	}
+	$("site").addEventListener("change", update);
+	["site", "where", "title", "subtitle", "anonymous"].forEach((id) => $(id).addEventListener("input", update));
+	$("color").addEventListener("input", () => { colorTouched = true; update(); });
+	$("resetColor").addEventListener("click", () => { colorTouched = false; update(); });
+	$("copy").addEventListener("click", () => copy(build(), "Link"));
+	$("copyHtml").addEventListener("click", () => copy($("html").textContent, "Button code"));
+	$("qrBtn").addEventListener("click", () => {
+		const show = $("qr").style.display !== "block";
+		$("qr").style.display = show ? "block" : "none";
+		$("qrBtn").textContent = show ? "Hide QR code" : "Show QR code";
+		if (show) drawQr(build());
+	});
+	update();
+})();
+</script>
+</body>
+</html>
