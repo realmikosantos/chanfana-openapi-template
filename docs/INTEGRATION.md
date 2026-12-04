@@ -16,6 +16,7 @@ All five properties send to **one inbox** (`https://voice-messages.mico-santos.w
 
 ### podwires.com (marketplace + blog)
 
+0. **Optional: top of every blog post**: tick *Top of post* in Settings → Voice Messages for the same slim "tip or feedback?" bar under the title (opens a popup).
 1. **End of every blog post, directly above "Leave a Comment"** (main placement). The plugin's auto-insert puts it after the article body, before the share/tags footer and comments. Suggested copy: *"Got a question or a take on this story? Leave us a voice message."* Placement key: `post-footer`.
 2. **/post-a-job**: *"Prefer to talk? Describe your podcast project in a voice note."* Clients who don't want to write a brief can say it instead. `[voice_message placement="post-a-job" title="Prefer to talk?" subtitle="Describe your podcast project in a voice note and we'll help you match with a producer."]`
 3. **/contact**: `[voice_message placement="contact"]`
@@ -42,10 +43,11 @@ All five properties send to **one inbox** (`https://voice-messages.mico-santos.w
      subtitle="Tell us what happened. No name needed. Your voice can identify you; if that matters, use the other options on this page." />
    ```
 2. **/episodes, above the newsletter box**: *"Got a money question? Ask it out loud. We may answer it on Market at 7."* Listener questions become episode material. `placement="episodes"`.
-3. **End of news and case articles**: `placement="article-footer"`, e.g. *"Has this happened to you? Tell us in a voice message."*
-4. **/contact**: `placement="contact"`.
-5. **Don't add it to /check, /factcheck or /check-request.** People there may be in the middle of a scam. The site says it can't recover money, and a voice-message box there could suggest someone will act on their case.
-6. Floating button: optional. If you use it, set `bottom={84}` so it sits above the docked audio player.
+3. **Top of every news and case article**: a slim bar under the headline, *"Got a tip, a correction or feedback on this story? [Send a voice message]"*. The button opens the recorder in a popup, so it takes one line and doesn't push the story down. `<VoiceTipCta placement="article-top" />`. Messages show in the inbox as *article-top*.
+4. **End of news and case articles**: `placement="article-footer"`, e.g. *"Has this happened to you? Tell us in a voice message."*
+5. **/contact**: `placement="contact"`.
+6. **Don't add it to /check, /factcheck or /check-request.** People there may be in the middle of a scam. The site says it can't recover money, and a voice-message box there could suggest someone will act on their case.
+7. Floating button: optional. If you use it, set `bottom={84}` so it sits above the docked audio player.
 
 ### joinpodwires.com (newsletter landing page)
 

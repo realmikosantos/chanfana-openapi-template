@@ -452,6 +452,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 		stop();
 		parent.postMessage({ type: "voice-widget:close" }, "*");
 	});
+	// Esc inside the popup closes it too (focus is inside this frame).
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && embed && !inline) $("close").click();
+	});
 })();
 </script>
 </body>

@@ -9,6 +9,9 @@
  *    Add `floating` to also show the corner button on every page.
  * 3. Drop the recorder wherever you want it:
  *      <VoiceMessageRecorder placement="tips" title="Tell us by voice" anonymous />
+ * 4. Optional: a slim call-to-action at the top of articles that opens the
+ *    recorder in a popup (doesn't interrupt reading):
+ *      <VoiceTipCta placement="article-top" />
  */
 
 import Script from "next/script";
@@ -16,7 +19,7 @@ import { useEffect } from "react";
 
 declare global {
 	interface Window {
-		VoiceWidget?: { mount: () => void };
+		VoiceWidget?: { mount: () => void; open?: (o?: Record<string, string>) => void };
 	}
 }
 
@@ -106,5 +109,92 @@ export function VoiceMessageRecorder({
 			data-color={color}
 			data-theme={theme}
 		/>
+	);
+}
+
+type CtaProps = {
+	/** Shown in the inbox, e.g. "article-top". */
+	placement?: string;
+	/** Line shown on the bar. */
+	text?: string;
+	/** Button label. */
+	button?: string;
+	/** Heading inside the popup recorder. */
+	title?: string;
+	subtitle?: string;
+	site?: string;
+	anonymous?: boolean;
+	color?: string;
+	className?: string;
+};
+
+/**
+ * Slim bar for the top of an article: "Got a tip or feedback on this story?
+ * [Send a voice message]". The button opens the recorder in a popup, so it
+ * takes almost no space and doesn't push the story down.
+ */
+export function VoiceTipCta({
+	placement = "article-top",
+	text = "Got a tip, a correction or feedback on this story?",
+	button = "Send a voice message",
+	title = "Tip, correction or feedback?",
+	subtitle = "Tell us in a voice message. Add your email if you'd like a reply.",
+	site,
+	anonymous,
+	color = "#0F6E56",
+	className,
+}: CtaProps) {
+	if (!WORKER_URL) return null;
+	return (
+		<div
+			className={className}
+			style={{
+				display: "flex",
+				flexWrap: "wrap",
+				alignItems: "center",
+				gap: "8px 12px",
+				padding: "10px 14px",
+				margin: "0 0 20px",
+				border: `1px solid ${color}33`,
+				borderLeft: `4px solid ${color}`,
+				borderRadius: 8,
+				background: `${color}0D`,
+				fontSize: 15,
+				lineHeight: 1.4,
+			}}
+		>
+			<span style={{ flex: "1 1 220px" }}>{text}</span>
+			<button
+				type="button"
+				data-voice-open=""
+				data-placement={placement}
+				data-site={site}
+				data-title={title}
+				data-subtitle={subtitle}
+				data-anonymous={anonymous ? "1" : undefined}
+				data-color={color}
+				style={{
+					display: "inline-flex",
+					alignItems: "center",
+					gap: 6,
+					padding: "7px 14px",
+					border: 0,
+					borderRadius: 999,
+					background: color,
+					color: "#fff",
+					font: "inherit",
+					fontWeight: 600,
+					cursor: "pointer",
+					whiteSpace: "nowrap",
+				}}
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+					<rect x="9" y="2" width="6" height="12" rx="3" />
+					<path d="M5 10v1a7 7 0 0 0 14 0v-1" />
+					<path d="M12 18v4" />
+				</svg>
+				{button}
+			</button>
+		</div>
 	);
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Voice Messages
  * Description:       Lets visitors leave a voice message. Adds a recorder at the end of posts, a [voice_message] shortcode and an optional floating button. Messages go to the shared voice inbox (/admin on the Voice Messages Worker).
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -28,6 +28,9 @@ final class Voice_Messages_Plugin {
 			'floating_label'   => 'Send a voice message',
 			'floating_bottom'  => 20,
 			'floating_on_post' => 0,
+			'top_cta'          => 0,
+			'top_cta_text'     => 'Got a tip, a correction or feedback on this story?',
+			'top_cta_button'   => 'Send a voice message',
 		);
 	}
 
@@ -98,23 +101,42 @@ final class Voice_Messages_Plugin {
 	/** Auto-insert the recorder after the article body (above comments) on single posts. */
 	public static function append_to_content( $content ) {
 		$s = self::settings();
-		if ( ! self::ready( $s ) || empty( $s['auto_insert'] ) ) {
+		if ( ! self::ready( $s ) || ( empty( $s['auto_insert'] ) && empty( $s['top_cta'] ) ) ) {
 			return $content;
 		}
 		$types = array_filter( array_map( 'trim', explode( ',', $s['post_types'] ) ) );
 		if ( is_feed() || ! is_singular( $types ) || ! in_the_loop() || ! is_main_query() ) {
 			return $content;
 		}
-		if ( has_shortcode( $content, 'voice_message' ) || get_post_meta( get_the_ID(), '_voice_messages_disable', true ) ) {
+		if ( get_post_meta( get_the_ID(), '_voice_messages_disable', true ) ) {
 			return $content;
 		}
-		return $content . self::recorder_markup(
-			array(
-				'placement' => 'post-footer',
-				'title'     => $s['post_heading'],
-				'subtitle'  => $s['post_subtitle'],
-			)
-		);
+		if ( ! empty( $s['top_cta'] ) ) {
+			$content = self::cta_markup( $s ) . $content;
+		}
+		if ( ! empty( $s['auto_insert'] ) && ! has_shortcode( $content, 'voice_message' ) ) {
+			$content .= self::recorder_markup(
+				array(
+					'placement' => 'post-footer',
+					'title'     => $s['post_heading'],
+					'subtitle'  => $s['post_subtitle'],
+				)
+			);
+		}
+		return $content;
+	}
+
+	/** Slim "tip or feedback?" bar for the top of a post; opens the recorder in a popup. */
+	private static function cta_markup( $s ) {
+		self::$needs_script = true;
+		$c = $s['color'];
+		return '<div class="voice-message-cta" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 1.5em;border:1px solid ' . esc_attr( $c ) . '33;border-left:4px solid ' . esc_attr( $c ) . ';border-radius:8px;background:' . esc_attr( $c ) . '0D;font-size:15px;line-height:1.4">'
+			. '<span style="flex:1 1 220px">' . esc_html( $s['top_cta_text'] ) . '</span>'
+			. '<button type="button" data-voice-open data-site="' . esc_attr( $s['site_key'] ) . '" data-placement="article-top" data-color="' . esc_attr( $c ) . '"'
+			. ' data-title="' . esc_attr__( 'Tip, correction or feedback?', 'voice-messages' ) . '" data-subtitle="' . esc_attr__( "Tell us in a voice message. Add your email if you'd like a reply.", 'voice-messages' ) . '"'
+			. ' style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:0;border-radius:999px;background:' . esc_attr( $c ) . ';color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap">'
+			. '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>'
+			. esc_html( $s['top_cta_button'] ) . '</button></div>';
 	}
 
 	public static function print_script() {
@@ -169,6 +191,9 @@ final class Voice_Messages_Plugin {
 		$out['floating_label']   = sanitize_text_field( $in['floating_label'] ?? $d['floating_label'] );
 		$out['floating_bottom']  = min( 400, absint( $in['floating_bottom'] ?? 20 ) );
 		$out['floating_on_post'] = empty( $in['floating_on_post'] ) ? 0 : 1;
+		$out['top_cta']          = empty( $in['top_cta'] ) ? 0 : 1;
+		$out['top_cta_text']     = sanitize_text_field( $in['top_cta_text'] ?? $d['top_cta_text'] );
+		$out['top_cta_button']   = sanitize_text_field( $in['top_cta_button'] ?? $d['top_cta_button'] );
 		return $out;
 	}
 
