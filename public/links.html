@@ -100,14 +100,28 @@ h2 { font-size: 1rem; margin: 0 0 8px; }
 	let colorTouched = false;
 	const slug = (s) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
+	// Short links on each site's own domain (302 redirects to /record, set up on each site).
+	const SHORT = {
+		podwires: "https://podwires.com/voice",
+		podtoolbox: "https://podwires.com/podtoolbox/voice",
+		trailermixtape: "https://podwires.com/trailermixtape/voice",
+		financialregister: "https://financialregister.com.au/voice",
+		joinpodwires: "https://joinpodwires.com/voice",
+	};
 	function build() {
-		const u = new URL("/record", location.origin);
-		u.searchParams.set("site", $("site").value);
-		u.searchParams.set("placement", slug($("where").value) || "direct-link");
+		const site = $("site").value;
+		const c = colorTouched ? $("color").value : siteColor();
+		const customColor = c.toLowerCase() !== siteColor().toLowerCase();
+		// The short link already carries the brand colour, so a custom colour needs the full link.
+		const useShort = SHORT[site] && !customColor;
+		const u = new URL(useShort ? SHORT[site] : new URL("/record", location.origin).toString());
+		if (!useShort) u.searchParams.set("site", site);
+		const where = slug($("where").value);
+		if (where) u.searchParams.set("placement", where);
+		else if (!useShort) u.searchParams.set("placement", "direct-link");
 		if ($("title").value.trim()) u.searchParams.set("title", $("title").value.trim());
 		if ($("subtitle").value.trim()) u.searchParams.set("subtitle", $("subtitle").value.trim());
-		const c = colorTouched ? $("color").value : siteColor();
-		if (c.toLowerCase() !== "#d9462b") u.searchParams.set("color", c);
+		if (!useShort && c.toLowerCase() !== "#d9462b") u.searchParams.set("color", c);
 		if ($("anonymous").checked) u.searchParams.set("anonymous", "1");
 		return u.toString();
 	}
