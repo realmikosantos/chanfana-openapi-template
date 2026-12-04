@@ -198,3 +198,4 @@ dist
 .dev.vars*
 !.dev.vars.example
 voice-messages-plugin.zip
+.cta-preview-*.png
