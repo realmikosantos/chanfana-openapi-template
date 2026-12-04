@@ -3,6 +3,10 @@
 	"main": "src/index.ts",
 	"name": "voice-messages",
 	"upload_source_maps": true,
+	// Lets the inbox password be set as a Cloudflare *build* variable too.
+	"build": {
+		"command": "node scripts/bake-admin-token.mjs"
+	},
 	"observability": {
 		"enabled": true
 	},
