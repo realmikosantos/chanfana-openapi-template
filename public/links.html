@@ -105,7 +105,9 @@ h2 { font-size: 1rem; margin: 0 0 8px; }
 		podwires: "https://podwires.com/voice",
 		podtoolbox: "https://podwires.com/podtoolbox/voice",
 		trailermixtape: "https://podwires.com/trailermixtape/voice",
-		financialregister: "https://financialregister.com.au/voice",
+		// Not financialregister.com.au/voice: the FR Android app claims every link on its domain,
+		// so that link opens the app instead of the recorder.
+		financialregister: location.origin + "/fr",
 		joinpodwires: "https://joinpodwires.com/voice",
 	};
 	function build() {

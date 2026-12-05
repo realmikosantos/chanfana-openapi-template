@@ -54,6 +54,32 @@ openapi.registry.registerComponent("securitySchemes", "adminToken", {
 openapi.route("/api/voice-messages", publicVoiceRouter);
 openapi.route("/api/admin/voice-messages", adminVoiceRouter);
 
+// Short recorder links on this domain, e.g. /fr?placement=instagram.
+// They exist because a site's own app can claim every link on that site's
+// domain (the Financial Register Android app does), which stops a
+// financialregister.com.au/voice redirect from ever reaching the browser.
+const SHORT_LINKS: Record<string, { site: string; color?: string }> = {
+	fr: { site: "financialregister", color: "#0F6E56" },
+	podwires: { site: "podwires" },
+	toolbox: { site: "podtoolbox" },
+	mixtape: { site: "trailermixtape" },
+	join: { site: "joinpodwires", color: "#00154F" },
+};
+for (const [path, cfg] of Object.entries(SHORT_LINKS)) {
+	app.get(`/${path}`, (c) => {
+		const incoming = new URL(c.req.url);
+		const target = new URL("/record", incoming.origin);
+		target.searchParams.set("site", cfg.site);
+		if (cfg.color && !incoming.searchParams.has("color")) {
+			target.searchParams.set("color", cfg.color);
+		}
+		for (const [k, v] of incoming.searchParams) {
+			if (k !== "site") target.searchParams.set(k, v);
+		}
+		return c.redirect(target.toString(), 302);
+	});
+}
+
 // Register Tasks Sub router
 openapi.route("/tasks", tasksRouter);
 
